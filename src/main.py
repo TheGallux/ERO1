@@ -13,4 +13,15 @@ if city is None:
 
 G = ox.graph_from_place(city, network_type="drive")
 
+stats = ox.stats.basic_stats(G)
+print('{')
+for i, (k, v) in enumerate(stats.items()):
+    print(f"    '{k}': {v}", end='')
+
+    if i == len(stats) - 1:
+        print(',', end='')
+    print()
+
+print('}')
+
 ox.plot_graph(G)
