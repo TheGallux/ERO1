@@ -124,7 +124,7 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-.env
+# .env
 .venv
 env/
 venv/
@@ -215,3 +215,4 @@ tags
 
 # End of https://www.toptal.com/developers/gitignore/api/python,vim,visualstudiocode
 
+cache

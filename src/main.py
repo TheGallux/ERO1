@@ -1,0 +1,16 @@
+# main.py
+
+from os import environ
+from dotenv import load_dotenv
+import osmnx as ox
+
+load_dotenv()
+
+city = environ.get("CITY", None)
+if city is None:
+    print("Environment variable `CITY` is not set!")
+    exit(1)
+
+G = ox.graph_from_place(city, network_type="drive")
+
+ox.plot_graph(G)
