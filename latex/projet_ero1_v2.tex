@@ -1,0 +1,243 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\geometry{margin=2.5cm}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+\title{Prise de notes}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+%==============================================================
+\section{Données de référence}
+%==============================================================
+
+\subsection{Coûts des déneigeuses (énoncé)}
+
+\begin{itemize}[noitemsep]
+    \item Coût fixe : 500\$/jour
+    \item Coût par km : 1.1\$/km
+    \item Coût horaire (8 premières heures) : 1.1\$/h
+    \item Coût horaire (au-delà de 8h) : 1.3\$/h
+    \item Vitesse moyenne : 10 km/h
+\end{itemize}
+
+Les chutes de neige considérées dans le scope du projet sont entre 2.5\,cm et 15\,cm.
+
+\subsection{Montréal -- chiffres clés 2023}
+
+\begin{itemize}[noitemsep]
+    \item 3000 employés
+    \item Plus de 2000 déneigeuses
+    \item 200~000 tonnes de sel
+    \item 300~000 camions chargés par an
+    \item 10~000 km de routes
+    \item Coût total annuel : 200~M\$
+\end{itemize}
+
+%==============================================================
+\section{Sources documentaires}
+%==============================================================
+
+\subsection{[dM] Ville de Montréal -- Opération déneigement}
+
+\textbf{Avant la chute :} Consultation de la météo et planification de stratégie d'intervention.
+
+\textbf{Après :} Plusieurs machines en fonction du niveau de neige tombé :
+\begin{itemize}[noitemsep]
+    \item Moins de 2.5\,cm : épandage -- épandre des fondants et des abrasifs.
+    \item Plus de 2.5\,cm : déblaiement -- se fait en continu pendant la tombée de neige et des heures après. Souvent en accompagnement d'épandage.
+    \item Plus de 15\,cm : déblayer + demander aux gens de bouger leur voiture (panneaux interdiction de stationner), puis chargement de la neige dans les camions avec une souffleuse.
+    \item 30\,cm et plus : les services interviennent difficilement.
+\end{itemize}
+
+\textbf{Durée moyenne de chargement} (variable selon la densité de neige) :
+\begin{itemize}[noitemsep]
+    \item 15--20\,cm : 4 jours
+    \item 20--25\,cm : 5 jours
+    \item 25--30\,cm : 6 jours
+    \item 30--35\,cm : 7 jours
+    \item 35--40\,cm : 8 jours
+\end{itemize}
+
+Une neige plus dense impose plus de camions pour charger la même superficie de rue. S'il neige alors que l'on est en train de charger un camion, il faut interrompre le chargement.
+
+\textbf{Ordre de priorité des actions} : épandage et déblaiement prioritaires au chargement.
+
+\textbf{Priorité du parcours pour le déneigement} (exemples) : artères principales de l'arrondissement ; services de sécurité publique (police, pompiers) ; accès d'urgence aux hôpitaux ; circuits d'autobus et accès aux stations de métro ; voies de service autoroutières ; établissements d'enseignement ; rues à forte densité de logements et de population ; rues avec pentes importantes.
+
+\subsection{[For23] La Presse, novembre 2023}
+
+\begin{itemize}[noitemsep]
+    \item 197 millions de coût de déneigement, +100\% par rapport à l'an dernier.
+    \item Inflation, changement climatique et manque de main d'œuvre $\Rightarrow$ augmentation des coûts.
+    \item Gel qui force les autorités à réagir rapidement ou de risquer des dégâts importants.
+    \item Existence de 20 décharges à neige.
+    \item 1 million par centimètre de neige enlevée.
+    \item Citoyens très mécontents si le déneigement est mal géré.
+    \item Risque de collusion entre les entreprises de déneigement.
+    \item Les gens sortent même par tempête $\Rightarrow$ agir vite pour éviter les recours en justice.
+\end{itemize}
+
+\subsection{[Lef19] Journal de Montréal, décembre 2019}
+
+\begin{itemize}[noitemsep]
+    \item Hausse générale des prix contractuels avec des hausses allant jusqu'à 143\%.
+    \item Cette crise est due à une pénurie générale de main d'œuvre et des contractuels pouvant être rentables, ce qui peut mener à des détériorations du service dans les municipalités.
+    \item À Rivière-Ouelle, dans le Bas-Saint-Laurent, l'augmentation de 153~577\$ subie cette année équivaudrait à une augmentation de taxes de 11\% si la municipalité n'avait pas décidé d'en absorber une partie en coupant ailleurs dans son budget.
+    \item Hausse moyenne du prix contractuel des villes citées : 89.43\%.
+    \item Cette hausse mène souvent à des augmentations du budget municipal (Mille-Isles, dans les Laurentides : 13.15\% du budget avec une hausse de 6.25\% de celle-ci).
+\end{itemize}
+
+\subsection{[Low25] Le Devoir, décembre 2025}
+
+\begin{itemize}[noitemsep]
+    \item Décembre 2025 : +1000 véhicules, pour 11~000 km (dont 6~000 km de trottoirs).
+    \item La ville donne la priorisation pour étendre de l'abrasif sur les chaussées.
+    \item La ville utilise trois niveaux de priorisation (les chaussées ont la même priorité que la route) :
+    \begin{itemize}[noitemsep]
+        \item \textbf{Niveau 1} : grandes artères, accès aux établissements de santé et aux écoles, arrêts et circuits d'autobus, voies réservées, rues commerciales d'envergure.
+        \item \textbf{Niveau 2} : rues collectrices, autres circuits d'autobus, rues commerciales locales.
+        \item \textbf{Niveau 3} : rues locales et secteurs industriels.
+    \end{itemize}
+    \item Les pistes cyclables sont souvent déneigées en premier, puisqu'il y a souvent moins de pistes cyclables que de rues. De plus, il y a moins d'obstacles dessus.
+    \item La ville de Montréal utilise de l'abrasif dès que les rues/trottoirs sont glissants.
+    \item Le déblayage de la neige a lieu à partir d'une accumulation de 2.5\,cm. Le chargement de la neige est prévu à partir d'une accumulation de 10\,cm à 15\,cm.
+    \item La détérioration de la météo peut ralentir le rythme de travail.
+\end{itemize}
+
+\subsection{[New18] CBC News, février 2018}
+
+\begin{itemize}[noitemsep]
+    \item 165~M\$/an (à comparer aux 200~M\$).
+    \item 29 décharges à neige dans la ville.
+    \item L'opération de déneigement du centre-ville est gérée depuis un garage municipal à l'est du pont Jacques-Cartier (à garder en tête pour notre propre plan).
+    \item Sel provenant d'une mine à Goderich (Ontario), moins cher que celui du Chili (bonne idée d'optimiser ce coût dans notre plan ?).
+    \item Voitures encore stationnées dans les zones démarquées pour le déneigement $\rightarrow$ remorquées dans la minute ; énorme impact sur les citoyens.
+    \item 1 à 3 déneigeuses par rue, tas de neige au bout de la rue ramassé par les souffleuses $\rightarrow$ les souffleuses crachent la neige dans un gros camion. Donc 1 à 3 déneigeuses, plusieurs souffleuses, 1 camion.
+    \item Les camions travaillent en chaîne : quand l'un est plein, le suivant vient le remplacer.
+\end{itemize}
+
+\textbf{Aux décharges :}
+\begin{itemize}[noitemsep]
+    \item 29 sites de décharge dans la ville.
+    \item Chaque camion a un GPS, la ville compare la neige transportée par le camion avec les données GPS pour vérifier que les contractants ne trichent pas (bonne idée à intégrer).
+\end{itemize}
+
+\textbf{Évolution :} avant, la neige était jetée dans la rivière (pollution). Maintenant, un tiers de la neige est évacué dans le réseau d'égouts (moins la nuit car moins d'activité des résidents, donc moins d'eau chaude, ce qui pourrait causer le gel).
+
+8 jours pour nettoyer toute la neige après une chute quasi-record. Notre plan ne devrait pas prendre plus de temps que cela.
+
+\subsection{[Vé20] Métro, janvier 2020}
+
+\begin{itemize}[noitemsep]
+    \item En 2018, entre 200~M\$ et 225~M\$ avaient été dépensés par la Ville pour le déneigement alors que celle-ci n'avait prévu que 163~M\$ à son budget.
+    \item En 2020, Montréal a budgété une enveloppe de 177.8~M\$.
+    \item Budget entre 150 et 200 millions.
+\end{itemize}
+
+\subsection{Contraintes additionnelles}
+
+\begin{itemize}[noitemsep]
+    \item Le fait qu'il reneige pendant l'opération nous force à revoir le déroulement des opérations.
+    \item La densité de neige influence le nombre de camions nécessaires.
+\end{itemize}
+
+%==============================================================
+\section{Formalisation du problème}
+%==============================================================
+
+\textbf{Objectif :} Couvrir tous les arcs d'un graphe orienté avec $n$ véhicules, en minimisant $h$ (coût + temps + priorités).
+
+\subsection{Données}
+
+La ville de Montréal est représentée par un graphe $(V, E, (d, w))$ orienté, et pondéré par un couple (longueur de la rue en km, priorité de la rue).
+
+On note $T$ la table de marquage qui prend des valeurs entre $-1$, $0$ et $1$ ($-1$ si la route n'existe pas, $0$ sinon).
+
+On note $n$ le nombre de déneigeuses, qui ont un cycle $s_1, e_1, \ldots, e_k, s_1 = c_i$.
+
+Lorsqu'une déneigeuse va de $e$ vers $f$, on marque $T_{e,f} = 1$.
+
+$\forall i, j \in V$, on note $d(i,j)$ la distance en km entre les nœuds $i$ et $j$.
+
+$\forall i, j \in V$, on note $w(i, j)$ la priorité entre le nœud $i$ et $j$.
+
+\subsection{Contraintes}
+
+Notre table de marquage ne doit être remplie que de $-1$ ou de $1$.
+
+\begin{align}
+D(c) &= \sum_{k=1}^{n-1} d(c_k, c_{k+1}) \\
+W(c) &= \sum_{k=1}^{n-1} k(1 - T_{i,j}) \, w(c_k, c_{k+1}) \\
+p(c) &= 500 + 1.1 \, D(c) + 1.1 \min(\lceil h \rceil, 8) + 1.3 \min(\lceil h \rceil - 8, 0)
+\end{align}
+
+\subsection{Valeur à minimiser}
+
+\begin{align}
+D_f &= \frac{1}{10} \sum_{c \in \{c_1, \ldots, c_n\}} D(c) \quad \text{(le temps total)} \\
+W_f &= \sum_{c \in \{c_1, \ldots, c_n\}} W(c) \quad \text{(représentant les priorités)} \\
+p_f &= \sum_{c \in \{c_1, \ldots, c_n\}} p(c) \quad \text{(le prix total)}
+\end{align}
+
+On souhaite minimiser :
+\[
+h = f_D \, D_f + f_W \, W_f + f_p \, p_f, \quad \text{avec} \quad (f_D, f_W, f_p) \in \,]0, 1[, \quad f_D + f_W + f_p = 1
+\]
+
+%==============================================================
+\section{Scénarios}
+%==============================================================
+
+\subsection{Scénario 1 -- Minimisation du coût du déneigement}
+
+Optimal pour la compagnie. $f_D = 0.6$.
+
+On va tendre vers un découpage équilibré en km.
+
+\subsection{Scénario 2 -- Situation "équilibrée"}
+
+$(f_D, f_W, f_p) = (0.3, 0.5, 0.2)$
+
+\subsection{Scénario 3 -- Minimisation de l'impact sur les habitants}
+
+Déneiger les zones avec le plus fort poids d'abord. $f_W = 0.6$.
+
+%==============================================================
+\section{Algorithmique}
+%==============================================================
+
+On cherche une famille de cycles tels que $C = \{c_1, c_2, \ldots, c_n\}$, avec $n$ le nombre de déneigeuses.
+
+L'objectif est d'adapter le problème du postier chinois au cas multi-véhicules en introduisant plusieurs parcours simultanés sur le graphe représentant le réseau routier.
+
+Contrairement au problème classique, où un seul cycle eulérien est recherché, nous généralisons le problème à plusieurs déneigeuses, chacune étant responsable d'un sous-ensemble du graphe.
+
+\subsection{Méthode proposée}
+
+Pour chaque quartier :
+\begin{enumerate}[noitemsep]
+    \item \textbf{Rendre Eulérien} : pour chaque nœud déséquilibré, on calcule le plus court chemin (Dijkstra) vers un autre nœud déséquilibré complémentaire, et on duplique ces arcs.
+    \item \textbf{Hierholzer} : trouver un cycle eulérien.
+    \item \textbf{Casser en sous-cycles} (warning).
+    \item \textbf{Trouver d'où partir}.
+\end{enumerate}
+
+\end{document}
