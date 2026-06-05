@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 import osmnx as ox
 
 from utils.logger import get_logger
+from utils.pretty_print import pretty_print
 
 load_dotenv()
 logger = get_logger(__name__)
@@ -39,16 +40,9 @@ for district in districts:
 
     G = ox.graph_from_place(f"{district},{city}", network_type="drive")
 
-    stats = ox.stats.basic_stats(G)
-    print('{')
-    for i, (k, v) in enumerate(stats.items()):
-        print(f"    '{k}': {v}", end='')
-
-        if i == len(stats) - 1:
-            print(',', end='')
-        print()
-
-    print('}')
+    stats = pretty_print(ox.stats.basic_stats(G)).split('\n')
+    for line in stats:
+        logger.debug(line)
 
     if display:
         ox.plot_graph(G)
@@ -57,3 +51,5 @@ for district in districts:
             / f"graph_drive_{district}.png"
         plot_path.parent.mkdir(parents=True, exist_ok=True)
         logger.info("Please find the output file in the output directory")
+
+logger.info("Program finished.")
