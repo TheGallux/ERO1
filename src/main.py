@@ -11,17 +11,30 @@ if city is None:
     print("Environment variable `CITY` is not set!")
     exit(1)
 
-G = ox.graph_from_place(city, network_type="drive")
+districts = environ.get("DISTRICTS", None)
+if districts is None:
+    print("Environment variable `DISTRICTS` is not set!")
+    exit(1)
 
-stats = ox.stats.basic_stats(G)
-print('{')
-for i, (k, v) in enumerate(stats.items()):
-    print(f"    '{k}': {v}", end='')
+districts = districts.split('|')
+if len(districts) == 0:
+    print("Environment variable `DISTRICTS` is empty or not separated by `|`!")
+    exit(1)
 
-    if i == len(stats) - 1:
-        print(',', end='')
-    print()
+for district in districts:
+    print(f"\nDisplaying district {district}:\n")
 
-print('}')
+    G = ox.graph_from_place(f"{district},{city}", network_type="drive")
 
-ox.plot_graph(G)
+    stats = ox.stats.basic_stats(G)
+    print('{')
+    for i, (k, v) in enumerate(stats.items()):
+        print(f"    '{k}': {v}", end='')
+
+        if i == len(stats) - 1:
+            print(',', end='')
+        print()
+
+    print('}')
+
+    ox.plot_graph(G)
