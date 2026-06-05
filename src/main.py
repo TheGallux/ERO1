@@ -1,28 +1,41 @@
-# main.py
+"""
+Main file.
+Launch for each `DISTRICTS` form a `CITY` the solver.
+"""
 
+
+import sys
 from os import environ
+from pathlib import Path
+
 from dotenv import load_dotenv
 import osmnx as ox
 
+from utils.logger import get_logger
+
 load_dotenv()
+logger = get_logger(__name__)
 
 city = environ.get("CITY", None)
 if city is None:
-    print("Environment variable `CITY` is not set!")
-    exit(1)
+    logger.error("Environment variable `CITY` is not set!")
+    sys.exit(1)
 
 districts = environ.get("DISTRICTS", None)
 if districts is None:
-    print("Environment variable `DISTRICTS` is not set!")
-    exit(1)
+    logger.error("Environment variable `DISTRICTS` is not set!")
+    sys.exit(1)
 
 districts = districts.split('|')
 if len(districts) == 0:
-    print("Environment variable `DISTRICTS` is empty or not separated by `|`!")
-    exit(1)
+    logger.error("Environment variable `DISTRICTS` is empty or not separated "
+                 "by `|`!")
+    sys.exit(1)
+
+display = environ.get("DISPLAY_OR_SAVE", "DISPLAY") == "DISPLAY"
 
 for district in districts:
-    print(f"\nDisplaying district {district}:\n")
+    logger.info("Displaying district `%s`:", district)
 
     G = ox.graph_from_place(f"{district},{city}", network_type="drive")
 
@@ -36,7 +49,11 @@ for district in districts:
         print()
 
     print('}')
-plot_path = Path(__file__).resolve().parent.parent / "output" / "graph_drive.png"
-plot_path.parent.mkdir(parents=True, exist_ok=True)
-print("Please find the output file in the output directory")
-    ox.plot_graph(G)
+
+    if display:
+        ox.plot_graph(G)
+    else:
+        plot_path = Path(__file__).resolve().parent.parent / "output" \
+            / f"graph_drive_{district}.png"
+        plot_path.parent.mkdir(parents=True, exist_ok=True)
+        logger.info("Please find the output file in the output directory")
