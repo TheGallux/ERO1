@@ -2,3 +2,4 @@ osmnx
 matplotlib
 dotenv
 pylint
+scipy
