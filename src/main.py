@@ -36,5 +36,7 @@ for district in districts:
         print()
 
     print('}')
-
+plot_path = Path(__file__).resolve().parent.parent / "output" / "graph_drive.png"
+plot_path.parent.mkdir(parents=True, exist_ok=True)
+print("Please find the output file in the output directory")
     ox.plot_graph(G)
