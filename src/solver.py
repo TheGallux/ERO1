@@ -1,98 +1,133 @@
+"""
+Solver utilities for the snow removal problem.
+"""
+
 import math
 import networkx as nx
+
 from utils.logger import get_logger
+
 logger = get_logger(__name__)
 
+SPEED = 10.0  # km/h
 
-SPEED = 10.0
 FIXED_COST = 500.0
-COST1 = 1.1 # per km
-COST2 = 1.3 # after 8h
+KM_COST = 1.1
 
-edge = tuple[int, int, int] # (u, v, key)
-cycle = list[edge] # list of edges
+HOUR_COST_1 = 1.1
+HOUR_COST_2 = 1.3
 
-def eulerian_cycle(graph: nx.MultiDiGraph) -> list[edge]:
+edge = tuple[int, int, int]
+cycle = list[edge]
+
+
+def eulerian_cycle(graph: nx.MultiDiGraph) -> cycle:
     """
-    Compute an Eulerian cycle in the given graph.
+    Compute an Eulerian cycle.
     """
-
-    # pylint: disable=fixme
     return list(nx.eulerian_circuit(graph, keys=True))
 
-def split_cycles(graph : nx.MultiDiGraph, cycle_ : cycle, n: int) -> list[cycle]:
+
+def edge_length(graph: nx.MultiDiGraph, edge_: edge) -> float:
     """
-    Split a cycle into n sub-cycles of approximately equal length.
-    This algo is wrong and should minimize the route weight
+    Length of an edge in meters.
     """
-    # pylint: disable=fixme
-    if(n < 1 ):
-        logger.error("Number of sub-cycles must be at least 1. Returning the original cycle.")
-        raise ValueError("split_cycles failed")
-    if( not cycle_):
-        logger.warning("Input cycle is empty")
+    u, v, k = edge_
+    return float(graph[u][v][k].get("length", 0.0))
+
+
+def edge_priority(graph: nx.MultiDiGraph, edge_: edge) -> float:
+    """
+    Priority of an edge.
+    """
+    u, v, k = edge_
+    return float(graph[u][v][k].get("priority", 0.0))
+
+
+def cycle_len(graph: nx.MultiDiGraph, cycle_: cycle) -> float:
+    """
+    Total length of a cycle in meters.
+    """
+    return sum(edge_length(graph, e) for e in cycle_)
+
+
+def cycle_time(graph: nx.MultiDiGraph, cycle_: cycle) -> float:
+    """
+    Traversal time in hours.
+    """
+    length_km = cycle_len(graph, cycle_) / 1000.0
+    return length_km / SPEED
+
+
+def cycle_cost(graph: nx.MultiDiGraph, cycle_: cycle) -> float:
+    """
+    Cost of a route.
+    """
+    distance_km = cycle_len(graph, cycle_) / 1000.0
+    hours = cycle_time(graph, cycle_)
+
+    regular_hours = min(hours, 8)
+    overtime_hours = max(hours - 8, 0)
+
+    return (
+        FIXED_COST
+        + KM_COST * distance_km
+        + HOUR_COST_1 * regular_hours
+        + HOUR_COST_2 * overtime_hours
+    )
+
+
+def cycle_weight(graph: nx.MultiDiGraph, cycle_: cycle) -> float:
+    """
+    Weighted priority score.
+
+    Earlier serviced streets contribute less than
+    streets serviced later.
+    """
+    weight = 0.0
+
+    for i, edge_ in enumerate(cycle_, start=1):
+        weight += i * edge_priority(graph, edge_)
+
+    return weight
+
+
+def split_cycles(graph: nx.MultiDiGraph,cycle_: cycle,n: int) -> list[cycle]:
+    """
+    Split an Eulerian tour into n routes
+    of approximately equal distance.
+    """
+    if n <= 0:
+        raise ValueError("n must be positive")
+
+    if not cycle_:
         return []
-    
-    total_length = sum(float(e[2].get("length", 0)) for e in cycle_) # sums lengths in cycle
-    target_l = total_length / n
-    cycles = []
-    current_cycle = []
-    current_distance = 0.0
-    for(edge) in cycle_:
-        current_cycle.append(edge)
-        current_distance += float(graph[edge].get("length", 0.0))
-        if(current_distance >= target_l and len(cycles) < n - 1):
-            cycles.append(current_cycle)
-            current_cycle = []
-            current_distance = 0.0
-    if current_cycle:
-        cycles.append(current_cycle)
-    n_ = sum(1 for c in cycles if c)
-    if(n_ != len(cycles)):
-        logger.warning("Some sub-cycles are empty")
-    logger.info("The graph has been split into %d cycles. []", n_ ),
-    return cycles
 
-def cycle_len(cycle_ : cycle) -> float:
-    """
-    Compute the total length of a cycle D(c).
-    """
-    # pylint: disable=fixme
-    return sum(float(e[2].get("length", 0)) for e in cycle_)
+    total_length = cycle_len(graph, cycle_)
+    target_length = total_length / n
 
-def cycle_time(cycle_ : cycle) -> float:
-    """
-    Compute the total time to traverse a cycle
-    """
-    # pylint: disable=fixme
-    length_km = cycle_len(cycle_) / 1000.0
-    time_hours = length_km / SPEED
-    if time_hours <= 8:
-        return FIXED_COST + COST1 * length_km
-    else:
-        return FIXED_COST + COST1 * 8 + COST2 * (length_km - 8 * SPEED)
-    
+    routes = []
+    current_route = []
+    current_length = 0.0
 
-def route_cost(cycle_: cycle) -> float:
-    """
-    P(c) = 500 + 1.1·D(c) + hourly_cost(⌈h⌉).
-    """
-    d = cycle_len(cycle_) / 1000.0
-    h = math.ceil(cycle_time(cycle_) / 3600.0)
-    regular = min(h, 8)
-    overtime = max(h - 8, 0)
-    return FIXED_COST + COST1 * d + COST1 * regular + COST2 * overtime
+    for edge_ in cycle_:
+        current_route.append(edge_)
+        current_length += edge_length(graph, edge_)
 
-def route_weight(cycle_: cycle) -> float:
-    """
-    Compute the weight of a cycle
-    """
-    # pylint: disable=fixme
-    W = 0.0
-    k = 0
-    for edge in cycle_:
-        priority = edge[2].get("priority", 0.0)
-        k +=1
-        W += k*priority; # make sure its the rigth order in the cycle otherwise its wrong
-    return W
+        if (
+            current_length >= target_length
+            and len(routes) < n - 1
+        ):
+            routes.append(current_route)
+            current_route = []
+            current_length = 0.0
 
+    if current_route:
+        routes.append(current_route)
+
+    logger.info(
+        "Split Eulerian tour into %d routes",
+        len(routes)
+    )
+
+    return routes
