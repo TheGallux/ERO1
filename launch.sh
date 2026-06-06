@@ -16,4 +16,4 @@ echo
 
 # Launch the code
 echo " === Launching the code ==="
-cd src && python main.py; cd ..
+cd src && python main.py -fD 0.3 -fW 0.5 -fp 0.2; cd ..

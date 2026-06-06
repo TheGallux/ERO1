@@ -20,19 +20,18 @@ def plot_priority(graph, plot_path=None):
 
     edge_colors = [cmap(norm(v)) for v in vals]
 
+    params = {
+        "G": graph,
+        "edge_color": edge_colors,
+        "node_size": 1,
+        "edge_linewidth": 1.5,
+    }
+
     if plot_path is None:
-        ox.plot_graph(
-            graph,
-            edge_color=edge_colors,
-            node_size=0.4,
-            edge_linewidth=1.2,
-        )
+        ox.plot_graph(**params)
     else:
         ox.plot_graph(
-            graph,
-            edge_color=edge_colors,
-            node_size=0.6,
-            edge_linewidth=1.2,
+            **params,
             show=False,
             save=True,
             filepath=plot_path

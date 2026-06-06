@@ -10,6 +10,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 import osmnx as ox
 
+from argument_parser import argument_parser
 from enrich_graph import enrich_graph
 from utils.logger import get_logger
 from utils.plotter import plot_priority
@@ -19,45 +20,115 @@ load_dotenv()
 logger = get_logger(__name__)
 
 
-# Environment variables
+# Load environment variables
 
 city = environ.get("CITY", None)
 if city is None:
     logger.error("Environment variable `CITY` is not set!")
-    sys.exit(1)
+    sys.exit(78)
 
 districts = environ.get("DISTRICTS", None)
 if districts is None:
     logger.error("Environment variable `DISTRICTS` is not set!")
-    sys.exit(1)
+    sys.exit(78)
 
 districts = districts.split('|')
 if len(districts) == 0:
     logger.error("Environment variable `DISTRICTS` is empty or not separated "
                  "by `|`!")
-    sys.exit(1)
+    sys.exit(78)
 
 display = environ.get("DISPLAY_OR_SAVE", "DISPLAY") == "DISPLAY"
 
 
-for district in districts:
-    logger.info("Displaying district `%s`:", district)
+def main():
+    """
+    Entry point of the application.
 
-    G = ox.graph_from_place(f"{district},{city}", network_type="drive")
-    G = ox.project_graph(G)
+    Executes the full processing pipeline for each district defined in the
+    environment configuration:
 
-    stats = pretty_print(ox.stats.basic_stats(G)).split('\n')
-    for line in stats:
+        1. Load and project a road network graph from OpenStreetMap.
+        2. Enrich the graph with POI-based priority weights.
+        3. Eulerize the graph for route feasibility.
+        4. Compute an Eulerian cycle.
+        5. Decompose the cycle into sub-routes.
+        6. Optimize starting points for each sub-route.
+        7. Export or visualize final results.
+
+    The function relies on global configuration:
+        - CITY
+        - DISTRICTS
+        - DISPLAY_OR_SAVE
+    """
+
+    arguments = argument_parser(len(sys.argv), sys.argv)
+    to_display = pretty_print(arguments).split('\n')
+    for line in to_display:
         logger.debug(line)
 
-    enrich_graph(G, district)
+    logger.info("Starting solver on %d districts.", len(districts))
+    for district in districts:
+        logger.info("Displaying district `%s`:", district)
+
+        # 1. Get graph
+        graph = ox.graph_from_place(f"{district},{city}", network_type="drive")
+        graph = ox.project_graph(graph)  # Graph now uses CRS coordinates
+
+        # ?. Print stats (optional)
+        stats = pretty_print(ox.stats.basic_stats(graph)).split('\n')
+        for line in stats:
+            logger.debug(line)
+
+        # 2. Enrich graph with priorities
+        enrich_graph(graph, district)
+        render_step2_graph(graph, district)
+
+        # pylint: disable=fixme
+
+        # 3. Eulerize the graph.
+        # TODO: Step 3.
+
+        # 4. Find an eulerian cycle
+        # TODO: Step 4.
+
+        # 5. Break down the cycle into smaller cycle
+        # TODO: Step 5.
+
+        # 6. For each cycle, find the best starting point.
+        # TODO: Step 6.
+
+        # 7. Show the user / output in a file results.
+        # TODO: Step 7.
+
+        # pylint: enable=fixme
+
+    logger.info("Program finished.")
+
+
+def render_step2_graph(graph, district: str) -> None:
+    """
+    Renders the enriched graph for step 2 of the pipeline.
+
+    Depending on configuration, the graph is either:
+        - displayed interactively, or
+        - saved to disk as an image file.
+
+    Output location (if saved):
+        output/<district>/step2.png
+    """
+
     if display:
-        plot_priority(G)
+        plot_priority(graph)
+
     else:
         plot_path = Path(__file__).resolve().parent.parent / "output" \
-            / f"graph_drive_{district}.png"
+            / district / "step2.png"
         plot_path.parent.mkdir(parents=True, exist_ok=True)
-        plot_priority(G, plot_path)
-        logger.info("Please find the output file in the output directory")
+        plot_priority(graph, plot_path)
 
-logger.info("Program finished.")
+    logger.info("Finished rendering step 2 %s", district)
+
+
+if __name__ == "__main__":
+    main()
