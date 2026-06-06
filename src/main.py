@@ -9,9 +9,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 import osmnx as ox
+import networkx as nx
 
 from argument_parser import argument_parser
-from eulerization import eulerize
 from enrich_graph import enrich_graph
 from utils.logger import get_logger
 from utils.plotter import plot_priority
@@ -50,8 +50,8 @@ def main():
     environment configuration:
 
         1. Load and project a road network graph from OpenStreetMap.
-        2. Enrich the graph with POI-based priority weights.
-        3. Eulerize the graph for route feasibility.
+        2. Eulerize the graph for route feasibility.
+        3. Enrich the graph with POI-based priority weights.
         4. Compute an Eulerian cycle.
         5. Decompose the cycle into sub-routes.
         6. Optimize starting points for each sub-route.
@@ -75,6 +75,7 @@ def main():
         # 1. Get graph
         graph = ox.graph_from_place(f"{district},{city}", network_type="drive")
         graph = ox.project_graph(graph)  # Graph now uses CRS coordinates
+        graph = graph.to_undirected()
 
         # ?. Print stats (optional)
         stats = ox.stats.basic_stats(graph)
@@ -82,13 +83,13 @@ def main():
         for line in to_display:
             logger.debug(line)
 
-        # 2. Enrich graph with priorities
-        enrich_graph(graph, district,
-                     stats["edge_length_avg"] * (stats["n"] / 200))
-        render_step_n_graph(graph, district, 2)
+        # 2. Eulerize the graph.
+        graph_euler = nx.eulerize(graph)
+        render_step_n_graph(graph_euler, district, 2)
 
-        # 3. Eulerize the graph.
-        graph_euler = eulerize(graph)
+        # 3. Enrich graph with priorities
+        enrich_graph(graph_euler, district,
+                     stats["edge_length_avg"] * (stats["n"] / 200))
         render_step_n_graph(graph_euler, district, 3)
 
         # 4. Find an eulerian cycle
