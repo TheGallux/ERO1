@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 import osmnx as ox
 
 from argument_parser import argument_parser
+from eulerization import eulerize
 from enrich_graph import enrich_graph
 from utils.logger import get_logger
 from utils.plotter import plot_priority
@@ -82,12 +83,13 @@ def main():
 
         # 2. Enrich graph with priorities
         enrich_graph(graph, district)
-        render_step2_graph(graph, district)
+        render_step_n_graph(graph, district, 2)
+
+        # 2. Eulerize the graph.
+        graph_euler = eulerize(graph, "length")
+        render_step_n_graph(graph_euler, district, 3)
 
         # pylint: disable=fixme
-
-        # 3. Eulerize the graph.
-        # TODO: Step 3.
 
         # 4. Find an eulerian cycle
         # TODO: Step 4.
@@ -106,9 +108,9 @@ def main():
     logger.info("Program finished.")
 
 
-def render_step2_graph(graph, district: str) -> None:
+def render_step_n_graph(graph, district: str, level: int) -> None:
     """
-    Renders the enriched graph for step 2 of the pipeline.
+    Renders the enriched graph for step N of the pipeline.
 
     Depending on configuration, the graph is either:
         - displayed interactively, or
@@ -123,11 +125,11 @@ def render_step2_graph(graph, district: str) -> None:
 
     else:
         plot_path = Path(__file__).resolve().parent.parent / "output" \
-            / district / "step2.png"
+            / district / f"step{level}.png"
         plot_path.parent.mkdir(parents=True, exist_ok=True)
         plot_priority(graph, plot_path)
 
-    logger.info("Finished rendering step 2 %s", district)
+    logger.info("Finished rendering step `%d` `%s`", level, district)
 
 
 if __name__ == "__main__":
