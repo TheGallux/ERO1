@@ -12,7 +12,7 @@ from utils.logger import get_logger
 logger = get_logger(__name__)
 
 
-def enrich_graph(graph, district):
+def enrich_graph(graph, district, length):
     """
     Enrich a graph to add the priority of edges, according to how close they
     are to a point of interest
@@ -21,7 +21,16 @@ def enrich_graph(graph, district):
 
     # retrieve Points Of Interest
     logger.info("Fetching POIs for district=%s city=%s", district, city)
-    tags = {"amenity": ["school", "fire_station", "hospital"]}
+    tags = {
+        "amenity": [
+            "school",
+            "doctors",
+            "dentist",
+        ],
+        "railway": [
+            "subway_entrance"
+        ],
+    }
     pois = ox.features_from_place(f"{district}, {city}", tags=tags)
     logger.info("Retrieved %d POIs", len(pois))
 
@@ -36,13 +45,10 @@ def enrich_graph(graph, district):
     ys = pois.geometry.y.to_numpy()
     logger.debug("POI coordinate arrays size: %d", len(xs))
 
-    # retrieve nearest nodes
-    poi_nodes = set(ox.nearest_nodes(graph, X=xs, Y=ys).tolist())
-
     logger.info("Computing multi source Dijkstra distance field")
     poi_dist = nx.multi_source_dijkstra_path_length(
         graph,
-        sources=poi_nodes,
+        sources=set(ox.nearest_nodes(graph, X=xs, Y=ys).tolist()),
         weight="length"
     )
     logger.debug("Distance field computed for %d nodes", len(poi_dist))
@@ -56,7 +62,7 @@ def enrich_graph(graph, district):
                       poi_dist.get(v, 1_000_000_000))
 
         # Smoothes the priority to a number between 0 and 1.
-        priority_penalty = exp(-closest / 200)
+        priority_penalty = exp(-closest / length)
 
         data["priority"] = priority_penalty
 

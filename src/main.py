@@ -77,33 +77,27 @@ def main():
         graph = ox.project_graph(graph)  # Graph now uses CRS coordinates
 
         # ?. Print stats (optional)
-        stats = pretty_print(ox.stats.basic_stats(graph)).split('\n')
-        for line in stats:
+        stats = ox.stats.basic_stats(graph)
+        to_display = pretty_print(stats).split('\n')
+        for line in to_display:
             logger.debug(line)
 
         # 2. Enrich graph with priorities
-        enrich_graph(graph, district)
+        enrich_graph(graph, district,
+                     stats["edge_length_avg"] * (stats["n"] / 200))
         render_step_n_graph(graph, district, 2)
 
-        # 2. Eulerize the graph.
-        graph_euler = eulerize(graph, "length")
+        # 3. Eulerize the graph.
+        graph_euler = eulerize(graph)
         render_step_n_graph(graph_euler, district, 3)
 
-        # pylint: disable=fixme
-
         # 4. Find an eulerian cycle
-        # TODO: Step 4.
 
         # 5. Break down the cycle into smaller cycle
-        # TODO: Step 5.
 
         # 6. For each cycle, find the best starting point.
-        # TODO: Step 6.
 
         # 7. Show the user / output in a file results.
-        # TODO: Step 7.
-
-        # pylint: enable=fixme
 
     logger.info("Program finished.")
 
