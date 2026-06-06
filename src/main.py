@@ -16,6 +16,7 @@ from enrich_graph import enrich_graph
 from utils.logger import get_logger
 from utils.plotter import plot_priority
 from utils.pretty_print import pretty_print
+from solver import cycle_cost, cycle_time, cycle_weight, eulerian_cycle, split_cycles
 
 load_dotenv()
 logger = get_logger(__name__)
@@ -93,11 +94,11 @@ def main():
         render_step_n_graph(graph_euler, district, 3)
 
         # 4. Find an eulerian cycle
-
+        eulerian_cycle = eulerian_cycle(graph_euler)
         # 5. Break down the cycle into smaller cycle
-
+        sub_cycles = split_cycles(graph_euler, eulerian_cycle, arguments.n_routes)
         # 6. For each cycle, find the best starting point.
-
+    
         # 7. Show the user / output in a file results.
 
     logger.info("Program finished.")
