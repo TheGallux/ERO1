@@ -1,27 +1,131 @@
-# main.py
+"""
+Main file.
+Launch for each `DISTRICTS` form a `CITY` the solver.
+"""
 
+import sys
 from os import environ
+from pathlib import Path
+
 from dotenv import load_dotenv
 import osmnx as ox
+import networkx as nx
+
+from argument_parser import argument_parser
+from enrich_graph import enrich_graph
+from utils.logger import get_logger
+from utils.plotter import plot_priority
+from utils.pretty_print import pretty_print
 
 load_dotenv()
+logger = get_logger(__name__)
+
+
+# Load environment variables
 
 city = environ.get("CITY", None)
 if city is None:
-    print("Environment variable `CITY` is not set!")
-    exit(1)
+    logger.error("Environment variable `CITY` is not set!")
+    sys.exit(78)
 
-G = ox.graph_from_place(city, network_type="drive")
+districts = environ.get("DISTRICTS", None)
+if districts is None:
+    logger.error("Environment variable `DISTRICTS` is not set!")
+    sys.exit(78)
 
-stats = ox.stats.basic_stats(G)
-print('{')
-for i, (k, v) in enumerate(stats.items()):
-    print(f"    '{k}': {v}", end='')
+districts = districts.split('|')
+if len(districts) == 0:
+    logger.error("Environment variable `DISTRICTS` is empty or not separated "
+                 "by `|`!")
+    sys.exit(78)
 
-    if i == len(stats) - 1:
-        print(',', end='')
-    print()
+display = environ.get("DISPLAY_OR_SAVE", "DISPLAY") == "DISPLAY"
 
-print('}')
 
-ox.plot_graph(G)
+def main():
+    """
+    Entry point of the application.
+
+    Executes the full processing pipeline for each district defined in the
+    environment configuration:
+
+        1. Load and project a road network graph from OpenStreetMap.
+        2. Eulerize the graph for route feasibility.
+        3. Enrich the graph with POI-based priority weights.
+        4. Compute an Eulerian cycle.
+        5. Decompose the cycle into sub-routes.
+        6. Optimize starting points for each sub-route.
+        7. Export or visualize final results.
+
+    The function relies on global configuration:
+        - CITY
+        - DISTRICTS
+        - DISPLAY_OR_SAVE
+    """
+
+    arguments = argument_parser(len(sys.argv), sys.argv)
+    to_display = pretty_print(arguments).split('\n')
+    for line in to_display:
+        logger.debug(line)
+
+    logger.info("Starting solver on %d districts.", len(districts))
+    for district in districts:
+        logger.info("Displaying district `%s`:", district)
+
+        # 1. Get graph
+        graph = ox.graph_from_place(f"{district},{city}", network_type="drive")
+        graph = ox.project_graph(graph)  # Graph now uses CRS coordinates
+        graph = graph.to_undirected()
+
+        # ?. Print stats (optional)
+        stats = ox.stats.basic_stats(graph)
+        to_display = pretty_print(stats).split('\n')
+        for line in to_display:
+            logger.debug(line)
+
+        # 2. Eulerize the graph.
+        graph_euler = nx.eulerize(graph)
+        render_step_n_graph(graph_euler, district, 2)
+
+        # 3. Enrich graph with priorities
+        enrich_graph(graph_euler, district,
+                     stats["edge_length_avg"] * (stats["n"] / 200))
+        render_step_n_graph(graph_euler, district, 3)
+
+        # 4. Find an eulerian cycle
+
+        # 5. Break down the cycle into smaller cycle
+
+        # 6. For each cycle, find the best starting point.
+
+        # 7. Show the user / output in a file results.
+
+    logger.info("Program finished.")
+
+
+def render_step_n_graph(graph, district: str, level: int) -> None:
+    """
+    Renders the enriched graph for step N of the pipeline.
+
+    Depending on configuration, the graph is either:
+        - displayed interactively, or
+        - saved to disk as an image file.
+
+    Output location (if saved):
+        output/<district>/step2.png
+    """
+
+    if display:
+        plot_priority(graph)
+
+    else:
+        plot_path = Path(__file__).resolve().parent.parent / "output" \
+            / district / f"step{level}.png"
+        plot_path.parent.mkdir(parents=True, exist_ok=True)
+        plot_priority(graph, plot_path)
+
+    logger.info("Finished rendering step `%d` `%s`", level, district)
+
+
+if __name__ == "__main__":
+    main()
