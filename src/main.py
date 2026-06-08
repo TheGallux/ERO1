@@ -3,6 +3,7 @@ Main file.
 Launch for each `DISTRICTS` form a `CITY` the solver.
 """
 
+from statistics import stdev
 import sys
 from os import environ
 from pathlib import Path
@@ -16,6 +17,7 @@ from enrich_graph import enrich_graph
 from utils.logger import get_logger
 from utils.plotter import plot_priority
 from utils.pretty_print import pretty_print
+from utils.cycles import cycle_len
 from solver import split_cycles
 
 load_dotenv()
@@ -104,7 +106,10 @@ def main():
         )
 
         for i, sub_cycle in enumerate(sub_cycles):
-            logger.debug("Sub-Cycle n%d: %s", i, sub_cycle)
+            logger.debug("Lenght of sub-Cycle n%d: %s",
+                         i, cycle_len(graph_euler, sub_cycle))
+        logger.debug("Standard deviation of sub-cycles: %s",
+                     stdev([cycle_len(graph_euler, s) for s in sub_cycles]))
 
         # 6. For each cycle, find the best starting point.
 

@@ -8,7 +8,7 @@ import sys
 from dotenv import load_dotenv
 import networkx as nx
 
-from logger import get_logger
+from utils.logger import get_logger
 
 load_dotenv()
 logger = get_logger(__name__)
@@ -167,11 +167,12 @@ def cycle_weight(graph: nx.MultiDiGraph, cycle_: Cycle) -> float:
     return weight
 
 
-def h_from_cycle(graph: nx.MultiDiGraph, cycle_ : Cycle ,fD : float,fW : float ,fP : float) -> float:
+def heuristic(graph: nx.MultiDiGraph, cycle_: Cycle,
+              weight: dict[float]) -> float:
     """
     H is the parameter we are minimizing.
     """
-    W = cycle_weight(graph,cycle_);
-    D = cycle_len(graph,cycle_);
-    P = cycle_cost(graph,cycle_);
-    return fD * D + fW * W + fP * P 
+
+    return weight["fD"] * cycle_weight(graph, cycle_) \
+        + weight["fW"] * cycle_len(graph, cycle_) \
+        + weight["fp"] * cycle_cost(graph, cycle_)
