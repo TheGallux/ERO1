@@ -165,3 +165,13 @@ def cycle_weight(graph: nx.MultiDiGraph, cycle_: Cycle) -> float:
         weight += i * edge_priority(graph, edge_)
 
     return weight
+
+
+def h_from_cycle(graph: nx.MultiDiGraph, cycle_ : Cycle ,fD : float,fW : float ,fP : float) -> float:
+    """
+    H is the parameter we are minimizing.
+    """
+    W = cycle_weight(graph,cycle_);
+    D = cycle_len(graph,cycle_);
+    P = cycle_cost(graph,cycle_);
+    return fD * D + fW * W + fP * P 
