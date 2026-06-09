@@ -17,22 +17,18 @@ def euclidean(u, v, pos: dict) -> float:
     return hypot(x2 - x1, y2 - y1)
 
 
-def eulerize(graph: nx.MultiDiGraph) -> (nx.MultiDiGraph, list[(int, int)]):
+def eulerize(graph: nx.MultiDiGraph) -> tuple[nx.MultiDiGraph,
+                                              list[tuple[int, int]]]:
     """
-    Return a copy of a MultiDiGraph with additional duplicate edges
-    added so that in-degree == out-degree at every node.
-
-    Assumes the graph is strongly connected.
+    Eulerization function
     """
 
     graph_copy = graph.copy()
-
     deficit_out = []
     deficit_in = []
 
     for v in graph_copy.nodes:
         diff = graph_copy.out_degree(v) - graph_copy.in_degree(v)
-
         if diff > 0:
             deficit_in.extend([v] * diff)
         elif diff < 0:
@@ -42,37 +38,28 @@ def eulerize(graph: nx.MultiDiGraph) -> (nx.MultiDiGraph, list[(int, int)]):
         raise RuntimeError("Degree imbalance accounting failed")
 
     pos = {n: (data["x"], data["y"]) for n, data in graph.nodes(data=True)}
-    for src, dst in zip(deficit_out, deficit_in):
 
-        original_path = [src, dst]
-        length = euclidean(src, dst, pos)
+    unmatched_in = list(deficit_in)
+    added_edges = []
+    for src in deficit_out:
+        dst = min(unmatched_in, key=lambda t: euclidean(src, t, pos))
+        unmatched_in.remove(dst)
 
         try:
-            path = nx.shortest_path(
-                graph_copy,
-                source=src,
-                target=dst,
-                weight="length",
-                method="dijkstra",
+            path = nx.shortest_path(graph_copy, source=src, target=dst,
+                                    weight="length", method="dijkstra")
+            length = sum(
+                list(graph_copy.get_edge_data(u, v).values())[0].get(
+                    "length", euclidean(u, v, pos)
+                )
+                for u, v in zip(path[:-1], path[1:])
             )
-
-            original_path = path
-
-            length = 0.0
-            for u, v in zip(path[:-1], path[1:]):
-                data = graph_copy.get_edge_data(u, v)
-                edge_data = list(data.values())[0]
-                length += edge_data.get("length", euclidean(u, v, pos))
-
         except nx.NetworkXNoPath:
-            pass
+            path = [src, dst]
+            length = euclidean(src, dst, pos)
 
-        graph_copy.add_edge(
-            src,
-            dst,
-            virtual=True,
-            original_path=original_path,
-            length=length,
-        )
+        graph_copy.add_edge(src, dst, virtual=True,
+                            original_path=path, length=length)
+        added_edges.append((src, dst))
 
     return graph_copy

@@ -17,7 +17,7 @@ from argument_parser import argument_parser
 from enrich_graph import enrich_graph
 from eulerize import eulerize
 from utils.logger import get_logger
-from utils.plotter import plot_priority
+from utils.plotter import plot_priority, display_cycles
 from utils.pretty_print import pretty_print
 from utils.cycles import cycle_len, expand_cycle
 from solver import split_cycles
@@ -107,6 +107,9 @@ def main():
         )
 
         for i, sub_cycle in enumerate(sub_cycles):
+            print(f"First node: {sub_cycle[0]}, Last node: {sub_cycle[-1]}, "
+                  f"Equal: {sub_cycle[0] == sub_cycle[-1]} - "
+                  f"{graph_euler.has_edge(sub_cycle[-1][1], sub_cycle[0][0])}")
             logger.debug("Lenght of sub-Cycle n%d: %s",
                          i, cycle_len(graph_euler, sub_cycle))
         logger.debug("Standard deviation of sub-cycles: %s",
@@ -119,6 +122,7 @@ def main():
             sub_cycles[i] = expand_cycle(graph_euler, sub_cycle)
 
         # 8. Show the user / output in a file results.
+        display_cycles(graph, sub_cycles, district)
 
 
 def render_step_n_graph(graph, district: str, level: int) -> None:
@@ -153,6 +157,8 @@ if __name__ == "__main__":
 
     end_time = perf_counter()
     time_elapsed = end_time - start_time
+
+    input("Press Enter to quit...")
 
     logger.info("Program finished in %d min %d sec.", time_elapsed // 60,
                 time_elapsed % 60)
