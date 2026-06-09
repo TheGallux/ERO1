@@ -2,16 +2,18 @@
 Solver utilities for the snow removal problem.
 """
 
+from statistics import stdev
+
 from utils.logger import get_logger
-from utils.cycles import cycle_len, cycle_time, cycle_cost
+from utils.cycles import cycle_len, cycle_time
 
 logger = get_logger(__name__)
 
 
-def split_cycles(graph, cycle_, n: int) -> list:
+def split_cycles(graph, cycle_) -> list:
     """
     Split an Eulerian tour into sub-cycles.
-    
+
     Strategy:
     1. Traverse the Eulerian cycle.
     2. Cut when we revisit the start node of the current sub-cycle.
@@ -22,15 +24,14 @@ def split_cycles(graph, cycle_, n: int) -> list:
     sub_cycles = _greedy_split(cycle_)
     logger.info("Initial split produced %d sub-cycles.", len(sub_cycles))
 
-    #sub_cycles = _merge_cycles(graph, sub_cycles)
+    # sub_cycles = _merge_cycles(graph, sub_cycles)
 
     lengths = [cycle_len(graph, sc) for sc in sub_cycles]
     times = [cycle_time(graph, sc) for sc in sub_cycles]
-    
+
     logger.debug("Sub-cycle lengths (m): %s", lengths)
     logger.debug("Sub-cycle times (h):  %s", times)
     if len(lengths) > 1:
-        from statistics import stdev
         logger.debug("Std dev of lengths: %.2f", stdev(lengths))
 
     return sub_cycles
@@ -39,36 +40,36 @@ def split_cycles(graph, cycle_, n: int) -> list:
 def _greedy_split(cycle_) -> list:
     """
     Cut the Eulerian cycle into valid sub-cycles.
-    
-    We traverse and cut ONLY when we return to the start node.
-    This guarantees each sub-cycle is a valid cycle (starts and ends at same node).
     """
+
     sub_cycles = []
     current_cycle = []
+    pos = {}
 
     for edge in cycle_:
-        u, v, k = edge
+        _, v, _ = edge
 
-        if not current_cycle:
-            current_cycle.append(edge)
-            continue
+        current_cycle.append(edge)
 
-        start_node = current_cycle[0][0]
+        if v in pos:
+            start_idx = pos[v]
 
-        if v == start_node:
-            current_cycle.append(edge)
-            sub_cycles.append(current_cycle)
-            current_cycle = []
+            sub_cycles.append(current_cycle[start_idx:])
+
+            current_cycle = current_cycle[start_idx + 1:]
+
+            pos = {}
+            for e in current_cycle:
+                pos[e[1]] = len(pos)
+
         else:
-            current_cycle.append(edge)
+            pos[v] = len(pos)
 
     if current_cycle:
-        if sub_cycles:
-            sub_cycles[-1].extend(current_cycle)
-        else:
-            sub_cycles.append(current_cycle)
+        sub_cycles.append(current_cycle)
 
     return sub_cycles
+
 
 '''
 def _merge_cycles(graph, sub_cycles: list) -> list:

@@ -103,13 +103,9 @@ def main():
         sub_cycles = split_cycles(
             graph_euler,
             eulerian_cycle,
-            20,  # arguments.n_routes
         )
 
         for i, sub_cycle in enumerate(sub_cycles):
-            print(f"First node: {sub_cycle[0]}, Last node: {sub_cycle[-1]}, "
-                  f"Equal: {sub_cycle[0] == sub_cycle[-1]} - "
-                  f"{graph_euler.has_edge(sub_cycle[-1][1], sub_cycle[0][0])}")
             logger.debug("Lenght of sub-Cycle n%d: %s",
                          i, cycle_len(graph_euler, sub_cycle))
         logger.debug("Standard deviation of sub-cycles: %s",
