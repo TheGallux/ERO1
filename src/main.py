@@ -3,9 +3,11 @@ Main file.
 Launch for each `DISTRICTS` form a `CITY` the solver.
 """
 
+from statistics import stdev
 import sys
 from os import environ
 from pathlib import Path
+from time import perf_counter
 
 from dotenv import load_dotenv
 import osmnx as ox
@@ -13,9 +15,12 @@ import networkx as nx
 
 from argument_parser import argument_parser
 from enrich_graph import enrich_graph
+from eulerize import eulerize
 from utils.logger import get_logger
-from utils.plotter import plot_priority
+from utils.plotter import plot_priority, display_cycles
 from utils.pretty_print import pretty_print
+from utils.cycles import cycle_len, expand_cycle
+from solver import split_cycles
 
 load_dotenv()
 logger = get_logger(__name__)
@@ -75,7 +80,6 @@ def main():
         # 1. Get graph
         graph = ox.graph_from_place(f"{district},{city}", network_type="drive")
         graph = ox.project_graph(graph)  # Graph now uses CRS coordinates
-        graph = graph.to_undirected()
 
         # ?. Print stats (optional)
         stats = ox.stats.basic_stats(graph)
@@ -83,24 +87,38 @@ def main():
         for line in to_display:
             logger.debug(line)
 
-        # 2. Eulerize the graph.
-        graph_euler = nx.eulerize(graph)
-        render_step_n_graph(graph_euler, district, 2)
-
-        # 3. Enrich graph with priorities
-        enrich_graph(graph_euler, district,
+        # 2. Enrich graph with priorities
+        enrich_graph(graph, district,
                      stats["edge_length_avg"] * (stats["n"] / 200))
+        render_step_n_graph(graph, district, 2)
+
+        # 3. Eulerize the graph.
+        graph_euler = eulerize(graph)
         render_step_n_graph(graph_euler, district, 3)
 
         # 4. Find an eulerian cycle
+        eulerian_cycle = list(nx.eulerian_circuit(graph_euler, keys=True))
 
         # 5. Break down the cycle into smaller cycle
+        sub_cycles = split_cycles(
+            graph_euler,
+            eulerian_cycle,
+        )
+
+        for i, sub_cycle in enumerate(sub_cycles):
+            logger.debug("Lenght of sub-Cycle n%d: %s",
+                         i, cycle_len(graph_euler, sub_cycle))
+        logger.debug("Standard deviation of sub-cycles: %s",
+                     stdev([cycle_len(graph_euler, s) for s in sub_cycles]))
 
         # 6. For each cycle, find the best starting point.
 
-        # 7. Show the user / output in a file results.
+        # 7. Turn the falses edges back into true path
+        for i, sub_cycle in enumerate(sub_cycles):
+            sub_cycles[i] = expand_cycle(graph_euler, sub_cycle)
 
-    logger.info("Program finished.")
+        # 8. Show the user / output in a file results.
+        display_cycles(graph, sub_cycles, district)
 
 
 def render_step_n_graph(graph, district: str, level: int) -> None:
@@ -128,4 +146,15 @@ def render_step_n_graph(graph, district: str, level: int) -> None:
 
 
 if __name__ == "__main__":
+    start_time = perf_counter()
+    logger.info("Program starting.")
+
     main()
+
+    end_time = perf_counter()
+    time_elapsed = end_time - start_time
+
+    input("Press Enter to quit...")
+
+    logger.info("Program finished in %d min %d sec.", time_elapsed // 60,
+                time_elapsed % 60)
