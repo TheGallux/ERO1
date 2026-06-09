@@ -14,10 +14,11 @@ import networkx as nx
 
 from argument_parser import argument_parser
 from enrich_graph import enrich_graph
+from eulerize import eulerize
 from utils.logger import get_logger
 from utils.plotter import plot_priority
 from utils.pretty_print import pretty_print
-from utils.cycles import cycle_len
+from utils.cycles import cycle_len, expand_cycle
 from solver import split_cycles
 
 load_dotenv()
@@ -78,7 +79,6 @@ def main():
         # 1. Get graph
         graph = ox.graph_from_place(f"{district},{city}", network_type="drive")
         graph = ox.project_graph(graph)  # Graph now uses CRS coordinates
-        graph = graph.to_undirected()
 
         # ?. Print stats (optional)
         stats = ox.stats.basic_stats(graph)
@@ -86,13 +86,13 @@ def main():
         for line in to_display:
             logger.debug(line)
 
-        # 2. Eulerize the graph.
-        graph_euler = nx.eulerize(graph)
-        render_step_n_graph(graph_euler, district, 2)
-
-        # 3. Enrich graph with priorities
-        enrich_graph(graph_euler, district,
+        # 2. Enrich graph with priorities
+        enrich_graph(graph, district,
                      stats["edge_length_avg"] * (stats["n"] / 200))
+        render_step_n_graph(graph, district, 2)
+
+        # 3. Eulerize the graph.
+        graph_euler = eulerize(graph)
         render_step_n_graph(graph_euler, district, 3)
 
         # 4. Find an eulerian cycle
@@ -113,7 +113,11 @@ def main():
 
         # 6. For each cycle, find the best starting point.
 
-        # 7. Show the user / output in a file results.
+        # 7. Turn the falses edges back into true path
+        for i, sub_cycle in enumerate(sub_cycles):
+            sub_cycles[i] = expand_cycle(graph_euler, sub_cycle)
+
+        # 8. Show the user / output in a file results.
 
     logger.info("Program finished.")
 

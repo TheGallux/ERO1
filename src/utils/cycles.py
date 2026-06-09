@@ -176,3 +176,28 @@ def heuristic(graph: nx.MultiDiGraph, cycle_: Cycle,
     return weight["fD"] * cycle_weight(graph, cycle_) \
         + weight["fW"] * cycle_len(graph, cycle_) \
         + weight["fp"] * cycle_cost(graph, cycle_)
+
+
+def expand_cycle(graph, cycle):
+    """
+    Replace virtual edges by a real path.
+    """
+
+    route = []
+
+    for u, v, k in cycle:
+        data = graph[u][v][k]
+
+        if data.get("virtual", False):
+            path = data["original_path"]
+
+            if not route:
+                route.extend(path)
+            else:
+                route.extend(path[1:])
+        else:
+            if not route:
+                route.append(u)
+            route.append(v)
+
+    return route

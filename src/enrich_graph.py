@@ -20,7 +20,7 @@ def enrich_graph(graph, district, length):
     city = os.environ["CITY"]
 
     # retrieve Points Of Interest
-    logger.info("Fetching POIs for district=%s city=%s", district, city)
+    logger.info("Fetching POIs for district %s", district)
     tags = {
         "amenity": [
             "school",
