@@ -7,6 +7,7 @@ from statistics import stdev
 import sys
 from os import environ
 from pathlib import Path
+from time import perf_counter
 
 from dotenv import load_dotenv
 import osmnx as ox
@@ -119,8 +120,6 @@ def main():
 
         # 8. Show the user / output in a file results.
 
-    logger.info("Program finished.")
-
 
 def render_step_n_graph(graph, district: str, level: int) -> None:
     """
@@ -147,4 +146,13 @@ def render_step_n_graph(graph, district: str, level: int) -> None:
 
 
 if __name__ == "__main__":
+    start_time = perf_counter()
+    logger.info("Program starting.")
+
     main()
+
+    end_time = perf_counter()
+    time_elapsed = end_time - start_time
+
+    logger.info("Program finished in %d min %d sec.", time_elapsed // 60,
+                time_elapsed % 60)
