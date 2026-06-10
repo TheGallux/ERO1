@@ -4,6 +4,7 @@ Solver utilities for the snow removal problem.
 
 import networkx as nx
 
+from utils.cycles import cycle_len, cycle_cost, heuristic
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -105,3 +106,25 @@ def _merge_cycles(graph, sub_cycles, intersection_count):
         merged[idx].extend(cycle)
 
     return merged
+
+
+def starting_points(graph, ec, weights, sub_cycles) -> list[(int, list)]:
+    """
+    Returns a list of the best starting points for each cycle and their index
+    """
+
+    ec_distance = cycle_len(graph, ec)
+    ec_cost = cycle_cost(graph, ec)
+
+    starts = [
+        min(((i, heuristic(
+            graph,
+            cycle[i:] + cycle[:i],
+            weights,
+            ec_distance,
+            ec_cost,
+        )) for i in range(len(cycle))), key=lambda iv: iv[1])
+        for cycle in sub_cycles
+    ]
+
+    return starts

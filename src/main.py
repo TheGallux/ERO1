@@ -21,7 +21,7 @@ from utils.plotter import plot_priority, display_cycles
 from utils.pretty_print import pretty_print
 from utils.cycles import cycle_len, cycle_time, cycle_weight, cycle_cost, \
     expand_cycle
-from solver import split_cycles
+from solver import split_cycles, starting_points
 
 load_dotenv()
 logger = get_logger(__name__)
@@ -113,6 +113,11 @@ def main():
                      stdev([cycle_len(graph_euler, s) for s in sub_cycles]))
 
         # 6. For each cycle, find the best starting point.
+        starts = starting_points(graph_euler,
+                                 eulerian_cycle,
+                                 arguments,
+                                 sub_cycles)
+        print(starts)
 
         # 7. Then, go from depot to best starting point, and back to depot
 
