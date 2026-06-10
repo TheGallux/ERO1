@@ -3,7 +3,7 @@ Main file.
 Launch for each `DISTRICTS` form a `CITY` the solver.
 """
 
-from statistics import stdev
+from statistics import stdev, mean, quantiles
 import sys
 from os import environ
 from pathlib import Path
@@ -19,7 +19,8 @@ from eulerize import eulerize
 from utils.logger import get_logger
 from utils.plotter import plot_priority, display_cycles
 from utils.pretty_print import pretty_print
-from utils.cycles import cycle_len, expand_cycle
+from utils.cycles import cycle_len, cycle_time, cycle_weight, cycle_cost, \
+    expand_cycle
 from solver import split_cycles
 
 load_dotenv()
@@ -103,21 +104,40 @@ def main():
         sub_cycles = split_cycles(
             graph_euler,
             eulerian_cycle,
+            stats["intersection_count"],
+            # arguments,
         )
 
-        for i, sub_cycle in enumerate(sub_cycles):
-            logger.debug("Lenght of sub-Cycle n%d: %s",
-                         i, cycle_len(graph_euler, sub_cycle))
-        logger.debug("Standard deviation of sub-cycles: %s",
+        logger.debug("Standard deviation of %d sub-cycles: %s",
+                     len(sub_cycles),
                      stdev([cycle_len(graph_euler, s) for s in sub_cycles]))
 
         # 6. For each cycle, find the best starting point.
 
-        # 7. Turn the falses edges back into true path
+        # 7. Then, go from depot to best starting point, and back to depot
+
+        # 8. Turn the falses edges back into true path
         for i, sub_cycle in enumerate(sub_cycles):
             sub_cycles[i] = expand_cycle(graph_euler, sub_cycle)
 
-        # 8. Show the user / output in a file results.
+        # ?. Prints statistics. (optional)
+        for category, function in zip(["length", "time", "priority", "cost"],
+                                      [cycle_len, cycle_time, cycle_weight,
+                                       cycle_cost]):
+            logger.info("Statitics on %s of each sub-cycle.", category)
+            data = [function(graph_euler,
+                             [(cycle[i], cycle[i + 1], 0)
+                              for i in range(len(cycle) - 1)])
+
+                    for cycle in sub_cycles]
+            logger.info("Mean: %s", mean(data))
+            logger.info("Standard deviation: %s", stdev(data))
+            logger.info("1st quantile, median, 3rd quantile: %s",
+                        quantiles(data, n=4))
+            logger.info("Min, Max: %s, %s", min(data), max(data))
+            logger.info("")
+
+        # 9. Show the user / output in a file results.
         display_cycles(graph, sub_cycles, district)
 
 
