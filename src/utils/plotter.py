@@ -9,6 +9,8 @@ from pathlib import Path
 import webbrowser
 
 import folium
+from branca.element import Element, MacroElement
+from jinja2 import Template
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -90,9 +92,6 @@ def plot_priority(graph, plot_path=None):
 
 
 _server_instance = None
-
-
-_server_instance = None
 _server_thread = None
 
 
@@ -116,6 +115,91 @@ def _serve_html(directory):
     _server_thread.start()
 
     return _server_instance, _server_thread
+
+
+def _add_map_controls(map_: folium.Map) -> None:
+    """Add Select All and Debug toggles alongside the Folium layer control."""
+
+    map_.get_root().html.add_child(Element("""
+    <style>
+        .leaflet-top.leaflet-right .leaflet-control-layers {
+            margin-top: 72px;
+        }
+    </style>
+    <div id="custom-map-controls" style="
+        position: fixed; top: 12px; right: 52px; z-index: 10000;
+        background: white; padding: 10px 12px; border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.25); font: 13px/1.5 sans-serif;
+    ">
+        <label style="display:block;cursor:pointer;margin-bottom:6px;">
+            <input type="checkbox" id="select-all-cycles"> Select All
+        </label>
+        <label style="display:block;cursor:pointer;">
+            <input type="checkbox" id="debug-mode"> Debug
+        </label>
+    </div>
+    """))
+
+    macro = MacroElement()
+    macro._template = Template("""
+    {% macro script(this, kwargs) %}
+    function overlayCheckboxes() {
+        var panel = document.querySelector('.leaflet-control-layers-overlays');
+        if (!panel) {
+            return [];
+        }
+        return Array.from(panel.querySelectorAll('input[type=checkbox]'));
+    }
+
+    function setStepNumbersVisible(visible) {
+        document.querySelectorAll('.step-number-marker').forEach(function(el) {
+            el.style.display = visible ? '' : 'none';
+        });
+    }
+
+    function syncSelectAllCheckbox() {
+        var selectAll = document.getElementById('select-all-cycles');
+        if (!selectAll) {
+            return;
+        }
+        var boxes = overlayCheckboxes();
+        if (boxes.length === 0) {
+            return;
+        }
+        var checkedCount = boxes.filter(function(cb) { return cb.checked; }).length;
+        selectAll.checked = checkedCount === boxes.length;
+        selectAll.indeterminate = checkedCount > 0 && checkedCount < boxes.length;
+    }
+
+    document.getElementById('select-all-cycles').addEventListener('change', function() {
+        var checked = this.checked;
+        this.indeterminate = false;
+        overlayCheckboxes().forEach(function(cb) {
+            if (cb.checked !== checked) {
+                cb.click();
+            }
+        });
+    });
+
+    document.getElementById('debug-mode').addEventListener('change', function() {
+        setStepNumbersVisible(this.checked);
+    });
+
+    setStepNumbersVisible(false);
+
+    var observer = new MutationObserver(syncSelectAllCheckbox);
+    var layersPanel = document.querySelector('.leaflet-control-layers');
+    if (layersPanel) {
+        observer.observe(layersPanel, { childList: true, subtree: true, attributes: true });
+    }
+
+    overlayCheckboxes().forEach(function(cb) {
+        cb.addEventListener('change', syncSelectAllCheckbox);
+    });
+    syncSelectAllCheckbox();
+    {% endmacro %}
+    """)
+    map_.get_root().add_child(macro)
 
 
 def display_cycles(graph, cycles, district):
@@ -191,9 +275,12 @@ def display_cycles(graph, cycles, district):
                 location=coords[0],
                 tooltip=f"Cycle {i+1} — Node {u} — steps: {all_steps}",
                 icon=folium.DivIcon(
-                    html=f'<div style="font-size:11px;color:white;background:{bg_color};'
-                         f'border-radius:6px;padding:4px 8px;white-space:nowrap;'
-                         f'font-weight:bold;box-shadow:0 1px 3px rgba(0,0,0,0.4)">{all_steps}</div>',
+                    html=(
+                        f'<div class="step-number-marker" style="font-size:11px;'
+                        f'color:white;background:{bg_color};border-radius:6px;'
+                        f'padding:4px 8px;white-space:nowrap;font-weight:bold;'
+                        f'box-shadow:0 1px 3px rgba(0,0,0,0.4)">{all_steps}</div>'
+                    ),
                     icon_size=(max(len(all_steps) * 8, 24), 24),
                     icon_anchor=(max(len(all_steps) * 4, 12), 12),
                 )
@@ -202,6 +289,7 @@ def display_cycles(graph, cycles, district):
         cycle_layer.add_to(m)
 
     folium.LayerControl(collapsed=False).add_to(m)
+    _add_map_controls(m)
 
     output = Path(__file__).resolve().parent.parent / "output"
     output.mkdir(parents=True, exist_ok=True)
