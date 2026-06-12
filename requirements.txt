@@ -1,3 +1,6 @@
 osmnx
 matplotlib
 dotenv
+pylint
+scipy
+folium
