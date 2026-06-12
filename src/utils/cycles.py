@@ -2,6 +2,7 @@
 File for various calculations on edges, cycles et graphes.
 """
 
+from math import log
 from os import environ
 import sys
 
@@ -162,20 +163,27 @@ def cycle_weight(graph: nx.MultiDiGraph, cycle_: Cycle) -> float:
     weight = 0.0
 
     for i, edge_ in enumerate(cycle_, start=1):
-        weight += i * edge_priority(graph, edge_)
+        weight += log(i + 1) * edge_priority(graph, edge_)
 
     return weight
 
 
+def sigmoide(x, k):
+    """
+    TODO: change name
+    """
+    return max(0, min(1, x / k))
+
+
 def heuristic(graph: nx.MultiDiGraph, cycle_: Cycle,
-              weight: dict[float]) -> float:
+              weights: dict[float], max_distance, max_cost) -> float:
     """
     H is the parameter we are minimizing.
     """
 
-    return weight["fD"] * cycle_weight(graph, cycle_) \
-        + weight["fW"] * cycle_len(graph, cycle_) \
-        + weight["fp"] * cycle_cost(graph, cycle_)
+    return weights["fD"] * cycle_len(graph, cycle_) / max_distance \
+        + weights["fW"] * sigmoide(cycle_weight(graph, cycle_), 700) \
+        + weights["fp"] * cycle_cost(graph, cycle_) / max_cost
 
 
 def expand_cycle(graph, cycle):

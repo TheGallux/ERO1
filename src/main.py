@@ -3,7 +3,7 @@ Main file.
 Launch for each `DISTRICTS` form a `CITY` the solver.
 """
 
-from statistics import stdev
+from statistics import stdev, mean, quantiles
 import sys
 from os import environ
 from pathlib import Path
@@ -14,13 +14,16 @@ import osmnx as ox
 import networkx as nx
 
 from argument_parser import argument_parser
+from depot import anchor_subcycles_to_depot
 from enrich_graph import enrich_graph
 from eulerize import eulerize
 from utils.logger import get_logger
 from utils.plotter import plot_priority, display_cycles
 from utils.pretty_print import pretty_print
-from utils.cycles import cycle_len, expand_cycle
-from solver import split_cycles
+from utils.cycles import cycle_len, cycle_time, cycle_weight, cycle_cost, \
+    expand_cycle
+from utils.districts import parse_districts, depot_node_from_coords
+from solver import split_cycles, starting_points
 
 load_dotenv()
 logger = get_logger(__name__)
@@ -38,7 +41,7 @@ if districts is None:
     logger.error("Environment variable `DISTRICTS` is not set!")
     sys.exit(78)
 
-districts = districts.split('|')
+districts = parse_districts(districts)
 if len(districts) == 0:
     logger.error("Environment variable `DISTRICTS` is empty or not separated "
                  "by `|`!")
@@ -74,7 +77,7 @@ def main():
         logger.debug(line)
 
     logger.info("Starting solver on %d districts.", len(districts))
-    for district in districts:
+    for district, depot_lat, depot_lon in districts:
         logger.info("Displaying district `%s`:", district)
 
         # 1. Get graph
@@ -103,21 +106,68 @@ def main():
         sub_cycles = split_cycles(
             graph_euler,
             eulerian_cycle,
+            stats["intersection_count"],
+            # arguments,
         )
 
-        for i, sub_cycle in enumerate(sub_cycles):
-            logger.debug("Lenght of sub-Cycle n%d: %s",
-                         i, cycle_len(graph_euler, sub_cycle))
-        logger.debug("Standard deviation of sub-cycles: %s",
+        logger.debug("Standard deviation of %d sub-cycles: %s",
+                     len(sub_cycles),
                      stdev([cycle_len(graph_euler, s) for s in sub_cycles]))
 
-        # 6. For each cycle, find the best starting point.
+        # 6–7. Starting point: depot anchoring or heuristic rotation.
+        if depot_lat is not None and depot_lon is not None:
+            depot_node = depot_node_from_coords(graph, depot_lat, depot_lon)
+            logger.info(
+                "Depot for `%s`: node %d (%.6f, %.6f)",
+                district,
+                depot_node,
+                depot_lat,
+                depot_lon,
+            )
+            logger.info(
+                "Anchoring %d sub-cycles to depot node %d",
+                len(sub_cycles),
+                depot_node,
+            )
+            sub_cycles = anchor_subcycles_to_depot(
+                graph_euler,
+                sub_cycles,
+                depot_node,
+            )
+        else:
+            logger.info(
+                "No depot coordinates for `%s`; using heuristic starting points",
+                district,
+            )
+            starts = starting_points(
+                graph_euler,
+                eulerian_cycle,
+                arguments,
+                sub_cycles,
+            )
+            for index, (start_idx, _) in enumerate(starts):
+                cycle = sub_cycles[index]
+                sub_cycles[index] = cycle[start_idx:] + cycle[:start_idx]
+            logger.debug("Heuristic starting points: %s", starts)
 
-        # 7. Turn the falses edges back into true path
+        # ?. Prints statistics. (optional)
+        for category, function in zip(["length", "time", "priority", "cost"],
+                                      [cycle_len, cycle_time, cycle_weight,
+                                       cycle_cost]):
+            logger.info("Statitics on %s of each sub-cycle.", category)
+            data = [function(graph_euler, cycle) for cycle in sub_cycles]
+            logger.info("Mean: %s", mean(data))
+            logger.info("Standard deviation: %s", stdev(data))
+            logger.info("1st quantile, median, 3rd quantile: %s",
+                        quantiles(data, n=4))
+            logger.info("Min, Max: %s, %s", min(data), max(data))
+            logger.info("")
+
+        # 8. Turn virtual edges back into real node paths.
         for i, sub_cycle in enumerate(sub_cycles):
             sub_cycles[i] = expand_cycle(graph_euler, sub_cycle)
 
-        # 8. Show the user / output in a file results.
+        # 9. Show the user / output in a file results.
         display_cycles(graph, sub_cycles, district)
 
 

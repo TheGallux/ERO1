@@ -2,15 +2,20 @@
 Solver utilities for the snow removal problem.
 """
 
-from statistics import stdev
+import networkx as nx
 
+from utils.cycles import cycle_len, cycle_cost, heuristic
 from utils.logger import get_logger
-from utils.cycles import cycle_len, cycle_time
 
 logger = get_logger(__name__)
 
 
-def split_cycles(graph, cycle_) -> list:
+def split_cycles(
+    graph,
+    cycle_,
+    intersection_count: int,
+    # weights: dict[str, float]
+) -> list:
     """
     Split an Eulerian tour into sub-cycles.
 
@@ -24,15 +29,7 @@ def split_cycles(graph, cycle_) -> list:
     sub_cycles = _greedy_split(cycle_)
     logger.info("Initial split produced %d sub-cycles.", len(sub_cycles))
 
-    # sub_cycles = _merge_cycles(graph, sub_cycles)
-
-    lengths = [cycle_len(graph, sc) for sc in sub_cycles]
-    times = [cycle_time(graph, sc) for sc in sub_cycles]
-
-    logger.debug("Sub-cycle lengths (m): %s", lengths)
-    logger.debug("Sub-cycle times (h):  %s", times)
-    if len(lengths) > 1:
-        logger.debug("Std dev of lengths: %.2f", stdev(lengths))
+    sub_cycles = _merge_cycles(graph, sub_cycles, intersection_count // 24)
 
     return sub_cycles
 
@@ -71,54 +68,63 @@ def _greedy_split(cycle_) -> list:
     return sub_cycles
 
 
-'''
-def _merge_cycles(graph, sub_cycles: list) -> list:
+def _merge_cycles(graph, sub_cycles, intersection_count):
     """
-    Merge adjacent cycles if the merged cycle is cheaper.
+    Merge sub_cycles into intersection_count groups of roughly equal length.
     """
-    if len(sub_cycles) <= 1:
+
+    if len(sub_cycles) <= intersection_count:
         return sub_cycles
 
-    merged = []
-    i = 0
+    cycles = sub_cycles[:]
 
-    while i < len(sub_cycles):
-        if i == len(sub_cycles) - 1:
-            merged.append(sub_cycles[i])
-            break
+    merged = [cycles[i][:] for i in range(intersection_count)]
 
-        cycle_a = sub_cycles[i]
-        cycle_b = sub_cycles[i + 1]
+    for cycle in cycles[intersection_count:]:
+        idx = min(
+            range(len(merged)),
+            key=lambda i: len(merged[i])
+        )
 
-        end_a = cycle_a[-1][1]
-        start_b = cycle_b[0][0]
-        end_b = cycle_b[-1][1]
-        start_a = cycle_a[0][0]
+        current = merged[idx]
 
-        # Vérifie que les cycles sont adjacents et que le merged boucle
-        if end_a == start_b and end_b == start_a:
-            cost_a = cycle_cost(graph, cycle_a)
-            cost_b = cycle_cost(graph, cycle_b)
-            time_a = cycle_time(graph, cycle_a)
+        end_node = current[-1][1]
+        start_node = cycle[0][0]
 
-            merged_cycle = cycle_a + cycle_b
-            cost_merged = cycle_cost(graph, merged_cycle)
-            time_merge = cycle_time(graph, merged_cycle)
+        if not graph.has_node(end_node) or not graph.has_node(start_node):
+            raise ValueError(f"Invalid nodes: {end_node}, {start_node}")
 
+        path = nx.shortest_path(
+            graph,
+            source=end_node,
+            target=start_node,
+            weight="length"
+        )
 
-            if cost_merged < cost_a + cost_b and time_merge < 4:
-                logger.debug("Merging cycles %d and %d saves %.2f",
-                             i, i + 1, (cost_a + cost_b - cost_merged))
-                merged.append(merged_cycle)
-                i += 2
-                continue
-
-        merged.append(cycle_a)
-        i += 1
-
-    # Multiple passes
-    if len(merged) < len(sub_cycles):
-        return _merge_cycles(graph, merged)
+        merged[idx].extend([(path[i], path[i + 1], 0) for i in
+                            range(len(path)-1)])
+        merged[idx].extend(cycle)
 
     return merged
-'''
+
+
+def starting_points(graph, ec, weights, sub_cycles) -> list[(int, list)]:
+    """
+    Returns a list of the best starting points for each cycle and their index
+    """
+
+    ec_distance = cycle_len(graph, ec)
+    ec_cost = cycle_cost(graph, ec)
+
+    starts = [
+        min(((i, heuristic(
+            graph,
+            cycle[i:] + cycle[:i],
+            weights,
+            ec_distance,
+            ec_cost,
+        )) for i in range(len(cycle))), key=lambda iv: iv[1])
+        for cycle in sub_cycles
+    ]
+
+    return starts
