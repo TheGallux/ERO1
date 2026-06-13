@@ -107,7 +107,7 @@ def main():
             graph_euler,
             eulerian_cycle,
             stats["intersection_count"],
-            # arguments,
+            arguments,
         )
 
         logger.debug("Standard deviation of %d sub-cycles: %s",

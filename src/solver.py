@@ -14,7 +14,7 @@ def split_cycles(
     graph,
     cycle_,
     intersection_count: int,
-    # weights: dict[str, float]
+    weights: dict[str, float]
 ) -> list:
     """
     Split an Eulerian tour into sub-cycles.
@@ -29,7 +29,11 @@ def split_cycles(
     sub_cycles = _greedy_split(cycle_)
     logger.info("Initial split produced %d sub-cycles.", len(sub_cycles))
 
-    sub_cycles = _merge_cycles(graph, sub_cycles, intersection_count // 24)
+    logger.critical(int(34 * (weights["fW"] + weights["fp"])))
+    sub_cycles = _merge_cycles(
+        graph,
+        sub_cycles,
+        intersection_count // int(34 * (weights["fW"] + weights["fp"])))
 
     return sub_cycles
 
